@@ -33,6 +33,7 @@ function App() {
   const [bosquejosRaw, setBosquejosRaw] = useState("");
   const [unavailableBosquejos, setUnavailableBosquejos] = useState([]);
   const [bosquejoDbExpanded, setBosquejoDbExpanded] = useState(false);
+  const [bosquejoUnusedExpanded, setBosquejoUnusedExpanded] = useState(false);
   const [bosquejoTitles, setBosquejoTitles] = useState({});
   useEffect(() => {
     const d = loadFromLocalStorage();
@@ -265,7 +266,9 @@ function App() {
       bosquejoTitles,
       setBosquejoTitles,
       dbExpanded: bosquejoDbExpanded,
-      setDbExpanded: setBosquejoDbExpanded
+      setDbExpanded: setBosquejoDbExpanded,
+      unusedExpanded: bosquejoUnusedExpanded,
+      setUnusedExpanded: setBosquejoUnusedExpanded
     }
   ) : /* @__PURE__ */ React.createElement(
     YearView,
