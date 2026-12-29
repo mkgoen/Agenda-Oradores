@@ -40,13 +40,15 @@ function EventModal({ initial, prefillDate, defaultType, speakers, events, statu
   const placeSuggestions = matchingPlaces.slice(0, 8);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   useEffect(() => {
-    const n = String(form.speechNumber || "").trim();
-    if (n && bosquejoTitles && bosquejoTitles[n]) {
-      set("title", bosquejoTitles[n]);
+    const rawNum = String(form.speechNumber || "").trim();
+    const n = normalizeBosquejoNum(rawNum);
+    const titleMatch = bosquejoTitles && (bosquejoTitles[n] || bosquejoTitles[rawNum]);
+    if (n && titleMatch) {
+      set("title", titleMatch);
     }
   }, [form.speechNumber]);
   useEffect(() => {
-    if (form.type !== "visita") return;
+    if (form.type !== "visita" && form.type !== "evento") return;
     const name = (form.speakerName || "").trim().toLowerCase();
     if (!name) return;
     const match = speakers.find((s) => s.name.trim().toLowerCase() === name);
@@ -58,6 +60,63 @@ function EventModal({ initial, prefillDate, defaultType, speakers, events, statu
       }));
     }
   }, [form.speakerName]);
+  const renderPlaceField = (label) => /* @__PURE__ */ React.createElement(Field, { label }, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      value: form.place,
+      onChange: (e) => {
+        set("place", e.target.value);
+        setPlaceDropdownOpen(true);
+        setPlaceHighlightIndex(-1);
+      },
+      onFocus: () => {
+        if (placeSuggestions.length > 0) setPlaceDropdownOpen(true);
+      },
+      onBlur: () => setTimeout(() => setPlaceDropdownOpen(false), 120),
+      onKeyDown: (e) => {
+        if (!placeDropdownOpen && (e.key === "ArrowDown" || e.key === "ArrowUp") && placeSuggestions.length > 0) {
+          e.preventDefault();
+          setPlaceDropdownOpen(true);
+          setPlaceHighlightIndex(0);
+          return;
+        }
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setPlaceHighlightIndex((i) => Math.min(i + 1, placeSuggestions.length - 1));
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setPlaceHighlightIndex((i) => Math.max(i - 1, 0));
+        } else if (e.key === "Enter") {
+          if (placeDropdownOpen && placeHighlightIndex >= 0 && placeSuggestions[placeHighlightIndex]) {
+            e.preventDefault();
+            set("place", placeSuggestions[placeHighlightIndex]);
+            setPlaceDropdownOpen(false);
+            setPlaceHighlightIndex(-1);
+          }
+        } else if (e.key === "Escape") {
+          setPlaceDropdownOpen(false);
+        }
+      },
+      className: "ipt",
+      placeholder: "Congregaci\xF3n / sal\xF3n",
+      autoComplete: "off"
+    }
+  ), placeDropdownOpen && placeSuggestions.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "absolute left-0 right-0 mt-1 rounded-lg border shadow-lg overflow-hidden z-20", style: { borderColor: COLORS.line, background: COLORS.surface } }, placeSuggestions.map((p, i) => /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      key: p,
+      type: "button",
+      onMouseDown: (e) => e.preventDefault(),
+      onClick: () => {
+        set("place", p);
+        setPlaceDropdownOpen(false);
+        setPlaceHighlightIndex(-1);
+      },
+      className: "w-full text-left px-3 py-1.5 text-xs",
+      style: { background: i === placeHighlightIndex ? COLORS.tealSoft : "transparent", color: COLORS.ink }
+    },
+    p
+  )))));
   const handleDeleteStatus = (name) => {
     if (statuses.length <= 1) return;
     onDeleteStatus(name);
@@ -73,7 +132,7 @@ function EventModal({ initial, prefillDate, defaultType, speakers, events, statu
     }
     onSave(form);
   };
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-4", style: { background: "rgba(20,20,15,0.45)" } }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-lg rounded-2xl shadow-xl flex flex-col relative", style: { background: COLORS.surface, maxHeight: "min(90vh, 720px)" } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between px-5 py-4 border-b flex-shrink-0", style: { borderColor: COLORS.line } }, /* @__PURE__ */ React.createElement("span", { className: "text-base font-semibold", style: { fontFamily: "Fraunces, serif" } }, initial ? "Editar evento" : "Nuevo evento"), /* @__PURE__ */ React.createElement("button", { onClick: onClose }, /* @__PURE__ */ React.createElement(X, { size: 18, style: { color: COLORS.inkSoft } }))), /* @__PURE__ */ React.createElement("div", { className: "p-5 space-y-3 overflow-y-auto flex-1 min-h-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, ["visita", "salida", "evento"].map((t) => /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-4", style: { background: "rgba(20,20,15,0.45)" } }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-lg rounded-2xl shadow-xl flex flex-col relative", style: { background: COLORS.surface, maxHeight: "min(90vh, 720px)" } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between px-5 py-4 border-b flex-shrink-0", style: { borderColor: COLORS.line } }, /* @__PURE__ */ React.createElement("span", { className: "text-base font-semibold", style: { fontFamily: "Fraunces, serif" } }, initial ? "Editar evento" : "Nuevo evento"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "btn-close-red w-7 h-7", title: "Cerrar", "aria-label": "Cerrar" }, /* @__PURE__ */ React.createElement(X, { size: 16 }))), /* @__PURE__ */ React.createElement("div", { className: "p-5 space-y-3 overflow-y-auto flex-1 min-h-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, ["visita", "salida", "evento"].map((t) => /* @__PURE__ */ React.createElement(
     "button",
     {
       key: t,
@@ -144,7 +203,7 @@ function EventModal({ initial, prefillDate, defaultType, speakers, events, statu
     s.name,
     " ",
     /* @__PURE__ */ React.createElement("span", { style: { color: COLORS.inkSoft } }, "\xB7 ", s.origin)
-  )))))) : /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Orador" }, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
+  ))))), renderPlaceField("Lugar de origen del orador")) : /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Orador" }, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
     "input",
     {
       value: form.speakerName,
@@ -202,63 +261,7 @@ function EventModal({ initial, prefillDate, defaultType, speakers, events, statu
     s.name,
     " ",
     /* @__PURE__ */ React.createElement("span", { style: { color: COLORS.inkSoft } }, "\xB7 ", s.origin)
-  ))))), /* @__PURE__ */ React.createElement(Field, { label: form.type === "visita" ? "Lugar de origen del orador" : "Lugar de destino" }, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
-    "input",
-    {
-      value: form.place,
-      onChange: (e) => {
-        set("place", e.target.value);
-        setPlaceDropdownOpen(true);
-        setPlaceHighlightIndex(-1);
-      },
-      onFocus: () => {
-        if (placeSuggestions.length > 0) setPlaceDropdownOpen(true);
-      },
-      onBlur: () => setTimeout(() => setPlaceDropdownOpen(false), 120),
-      onKeyDown: (e) => {
-        if (!placeDropdownOpen && (e.key === "ArrowDown" || e.key === "ArrowUp") && placeSuggestions.length > 0) {
-          e.preventDefault();
-          setPlaceDropdownOpen(true);
-          setPlaceHighlightIndex(0);
-          return;
-        }
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setPlaceHighlightIndex((i) => Math.min(i + 1, placeSuggestions.length - 1));
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setPlaceHighlightIndex((i) => Math.max(i - 1, 0));
-        } else if (e.key === "Enter") {
-          if (placeDropdownOpen && placeHighlightIndex >= 0 && placeSuggestions[placeHighlightIndex]) {
-            e.preventDefault();
-            set("place", placeSuggestions[placeHighlightIndex]);
-            setPlaceDropdownOpen(false);
-            setPlaceHighlightIndex(-1);
-          }
-        } else if (e.key === "Escape") {
-          setPlaceDropdownOpen(false);
-        }
-      },
-      className: "ipt",
-      placeholder: "Congregaci\xF3n / sal\xF3n",
-      autoComplete: "off"
-    }
-  ), placeDropdownOpen && placeSuggestions.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "absolute left-0 right-0 mt-1 rounded-lg border shadow-lg overflow-hidden z-20", style: { borderColor: COLORS.line, background: COLORS.surface } }, placeSuggestions.map((p, i) => /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      key: p,
-      type: "button",
-      onMouseDown: (e) => e.preventDefault(),
-      onClick: () => {
-        set("place", p);
-        setPlaceDropdownOpen(false);
-        setPlaceHighlightIndex(-1);
-      },
-      className: "w-full text-left px-3 py-1.5 text-xs",
-      style: { background: i === placeHighlightIndex ? COLORS.tealSoft : "transparent", color: COLORS.ink }
-    },
-    p
-  )))))), /* @__PURE__ */ React.createElement(Field, { label: "T\xEDtulo del discurso" }, /* @__PURE__ */ React.createElement("input", { value: form.title, onChange: (e) => set("title", e.target.value), className: "ipt" })), form.type !== "evento" && /* @__PURE__ */ React.createElement(Field, { label: "N\xBA de discurso" }, /* @__PURE__ */ React.createElement("input", { value: form.speechNumber, onChange: (e) => set("speechNumber", e.target.value), className: "ipt" })), form.type !== "evento" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Tel\xE9fono" }, /* @__PURE__ */ React.createElement("input", { value: form.phone, onChange: (e) => set("phone", e.target.value), className: "ipt" })), /* @__PURE__ */ React.createElement(Field, { label: "Coordinador" }, /* @__PURE__ */ React.createElement("input", { value: form.coordinator, onChange: (e) => set("coordinator", e.target.value), className: "ipt", placeholder: "Solo si aplica" }))), /* @__PURE__ */ React.createElement(Field, { label: "Estado" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 flex-wrap" }, /* @__PURE__ */ React.createElement("select", { value: form.status, onChange: (e) => set("status", e.target.value), className: "ipt flex-1" }, statuses.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.name, value: s.name }, s.name)))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5 mt-2" }, statuses.map((s) => /* @__PURE__ */ React.createElement("span", { key: s.name, className: "flex items-center gap-1 text-[10px] pl-2 pr-1 py-1 rounded-full", style: { background: s.color + "1F", color: s.color } }, s.name, /* @__PURE__ */ React.createElement(
+  ))))), renderPlaceField(form.type === "visita" ? "Lugar de origen del orador" : "Lugar de destino")), /* @__PURE__ */ React.createElement(Field, { label: "T\xEDtulo del discurso" }, /* @__PURE__ */ React.createElement("input", { value: form.title, onChange: (e) => set("title", e.target.value), className: "ipt" })), form.type !== "evento" && /* @__PURE__ */ React.createElement(Field, { label: "N\xBA de discurso" }, /* @__PURE__ */ React.createElement("input", { value: form.speechNumber, onChange: (e) => set("speechNumber", e.target.value), className: "ipt" })), form.type !== "evento" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Tel\xE9fono" }, /* @__PURE__ */ React.createElement("input", { value: form.phone, onChange: (e) => set("phone", e.target.value), className: "ipt" })), /* @__PURE__ */ React.createElement(Field, { label: "Coordinador" }, /* @__PURE__ */ React.createElement("input", { value: form.coordinator, onChange: (e) => set("coordinator", e.target.value), className: "ipt", placeholder: "Solo si aplica" }))), /* @__PURE__ */ React.createElement(Field, { label: "Estado" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 flex-wrap" }, /* @__PURE__ */ React.createElement("select", { value: form.status, onChange: (e) => set("status", e.target.value), className: "ipt flex-1" }, statuses.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.name, value: s.name }, s.name)))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5 mt-2" }, statuses.map((s) => /* @__PURE__ */ React.createElement("span", { key: s.name, className: "flex items-center gap-1 text-[10px] pl-2 pr-1 py-1 rounded-full", style: { background: s.color + "1F", color: s.color } }, s.name, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => handleDeleteStatus(s.name),

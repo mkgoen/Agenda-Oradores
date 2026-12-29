@@ -114,13 +114,25 @@ function App() {
     let speaker = speakerNameForLookup ? speakers.find((s) => s.name.trim().toLowerCase() === speakerNameForLookup.toLowerCase()) : null;
     let nextSpeakers = speakers;
     if (!speaker && speakerNameForLookup) {
-      speaker = { id: uid(), name: speakerNameForLookup, phone: form.phone, origin: form.type === "visita" ? form.place : "Local", isLocal: form.type === "salida", blockedMonths: [] };
+      const normalizedSpeech = normalizeBosquejoNum(form.speechNumber);
+      speaker = {
+        id: uid(),
+        name: speakerNameForLookup,
+        phone: form.phone,
+        origin: (form.type === "visita" || form.type === "evento") ? form.place : "Local",
+        isLocal: form.type === "salida",
+        blockedMonths: []
+      };
+      if (normalizedSpeech) {
+        speaker.bosquejos = [normalizedSpeech];
+      }
       nextSpeakers = [...speakers, speaker];
     }
     if (speaker && speaker.isLocal && form.date) {
       const period = ym(form.date);
-      if (!speaker.blockedMonths.includes(period)) {
-        const updatedSpeaker = { ...speaker, blockedMonths: [...speaker.blockedMonths, period] };
+      const blocked = speaker.blockedMonths || [];
+      if (!blocked.includes(period)) {
+        const updatedSpeaker = { ...speaker, blockedMonths: [...blocked, period] };
         speaker = updatedSpeaker;
         nextSpeakers = nextSpeakers.map((s) => s.id === updatedSpeaker.id ? updatedSpeaker : s);
       }
@@ -150,16 +162,19 @@ function App() {
     if (ev && ev.speakerId && ev.date) {
       const month = ym(ev.date);
       const speaker = speakers.find((s) => s.id === ev.speakerId);
-      if (speaker && speaker.isLocal && speaker.blockedMonths.includes(month)) {
+      if (speaker && speaker.isLocal && (speaker.blockedMonths || []).includes(month)) {
         const stillHasEvent = events.some((e) => e.id !== id && e.speakerId === ev.speakerId && ym(e.date) === month);
         if (!stillHasEvent) {
-          setSpeakers((ss) => ss.map((s) => s.id === speaker.id ? { ...s, blockedMonths: s.blockedMonths.filter((m) => m !== month) } : s));
+          setSpeakers((ss) => ss.map((s) => s.id === speaker.id ? { ...s, blockedMonths: (s.blockedMonths || []).filter((m) => m !== month) } : s));
         }
       }
     }
     setModal(null);
   };
-  const deleteSpeaker = (id) => setSpeakers((ss) => ss.filter((s) => s.id !== id));
+  const deleteSpeaker = (id) => {
+    setSpeakers((ss) => ss.filter((s) => s.id !== id));
+    setEvents((evs) => evs.map((ev) => ev.speakerId === id ? { ...ev, speakerId: null } : ev));
+  };
   const pendingReminders = reminders.filter((r) => !r.done).length;
   const navItems = [
     { key: "conjunta", label: "Vista conjunta", icon: LayoutGrid },
@@ -214,6 +229,20 @@ function App() {
         .expand-wrap { overflow: hidden; transition: max-height 0.32s ease, opacity 0.28s ease, transform 0.32s ease; }
         .expand-wrap.sd-collapsed { max-height: 0; opacity: 0; transform: translateY(-6px); }
         .expand-wrap.sd-expanded { max-height: 2400px; opacity: 1; transform: translateY(0); }
+
+        /* Botón de cierre / limpieza estilo ventana (recuadro rojo redondeado) */
+        .btn-close-red {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: #C42B1C;
+          color: #FFFFFF;
+          border-radius: 6px;
+          transition: background 0.15s ease;
+          flex-shrink: 0;
+        }
+        .btn-close-red:hover { background: #E81123; }
+        .btn-close-red:active { background: #A4262C; }
       `), /* @__PURE__ */ React.createElement("header", { className: "px-6 pt-6 pb-3 flex items-center justify-between relative flex-shrink-0 flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ React.createElement(CalendarDays, { size: 22, style: { color: COLORS.teal } }), /* @__PURE__ */ React.createElement("h1", { className: "text-xl font-semibold", style: { fontFamily: "Fraunces, serif" } }, "Agenda de Oradores"), saveStatus === "saved" && /* @__PURE__ */ React.createElement("span", { className: "text-[11px]", style: { color: "#2F8F4E" } }, "Guardado \u2713"), saveStatus === "error" && /* @__PURE__ */ React.createElement("span", { className: "text-[11px] px-2 py-0.5 rounded-full", style: { background: "#B0453B22", color: "#B0453B" } }, "Error al guardar"), fileMessage && /* @__PURE__ */ React.createElement("span", { className: "text-[11px]", style: { color: COLORS.teal } }, fileMessage)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -239,6 +268,7 @@ function App() {
       speakers,
       setSpeakers,
       events,
+      setEvents,
       statusColor,
       onEventClick: openEdit,
       search: speakerSearch,

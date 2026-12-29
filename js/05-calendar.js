@@ -5,16 +5,31 @@ function Pill({ ev, statusColor, onClick, unavailableBosquejos }) {
   const tooltipLabel = isSalida ? "Destino" : isEvento ? "Lugar" : "Origen";
   const t = todayMidnight();
   const todayIso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-  const num = ev.speechNumber ? String(ev.speechNumber).trim() : "";
-  const hasWarning = !!num && !!ev.date && ev.date >= todayIso && unavailableBosquejos && unavailableBosquejos.includes(num);
+  const num = ev.speechNumber ? normalizeBosquejoNum(ev.speechNumber) : "";
+  const hasWarning = !!num && !!ev.date && ev.date >= todayIso && isBosquejoUnavailable(num, unavailableBosquejos);
   const arrowBadge = /* @__PURE__ */ React.createElement("span", { className: "rounded-full flex items-center justify-center flex-shrink-0", style: { width: 14, height: 14, border: "1.5px solid #fff" } }, /* @__PURE__ */ React.createElement(ArrowUpRight, { size: 9, style: { color: "#fff" } }));
   const eventDisplayText = isEvento ? (ev.eventTitle || ev.speakerName || ev.title) : (ev.speakerName || ev.title);
-  const leftCluster = /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1.5 min-w-0" }, hasWarning && /* @__PURE__ */ React.createElement(AlertTriangle, { size: 12, style: { color: "#3A2600", flexShrink: 0 } }), !isSalida && (isEvento ? /* @__PURE__ */ React.createElement(Circle, { size: 9, style: { color: "#fff", flexShrink: 0, fill: "#fff" } }) : /* @__PURE__ */ React.createElement(ArrowDownRight, { size: 12, style: { color: "#fff", flexShrink: 0 } })), /* @__PURE__ */ React.createElement("span", { className: "text-[13px] truncate font-medium", style: { color: "#fff" } }, eventDisplayText));
-  return /* @__PURE__ */ React.createElement("div", { className: "relative group h-full" }, /* @__PURE__ */ React.createElement(
+  const placeText = (ev.place || "").trim();
+  const pillText = /* @__PURE__ */ React.createElement(
+    "span",
+    { className: "block truncate min-w-0 flex-1 leading-tight", style: { color: "#fff" } },
+    /* @__PURE__ */ React.createElement("span", { className: "text-[15px] font-bold" }, eventDisplayText),
+    placeText && /* @__PURE__ */ React.createElement(
+      "span",
+      { className: "text-[13px] font-normal", style: { marginLeft: 10, opacity: 0.92 } },
+      /* @__PURE__ */ React.createElement(MapPin, {
+        size: 12,
+        style: { display: "inline-block", verticalAlign: "-1.5px", marginRight: 3, opacity: 0.85 }
+      }),
+      placeText
+    )
+  );
+  const leftCluster = /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden" }, hasWarning && /* @__PURE__ */ React.createElement(AlertTriangle, { size: 12, style: { color: "#3A2600", flexShrink: 0 } }), !isSalida && (isEvento ? /* @__PURE__ */ React.createElement(Circle, { size: 9, style: { color: "#fff", flexShrink: 0, fill: "#fff" } }) : /* @__PURE__ */ React.createElement(ArrowDownRight, { size: 12, style: { color: "#fff", flexShrink: 0 } })), pillText);
+  return /* @__PURE__ */ React.createElement("div", { className: "relative group h-full min-w-0" }, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick,
-      className: "w-full h-full text-left px-2 rounded-md flex items-center hover:brightness-110 transition" + (isSalida ? " justify-between gap-1.5" : ""),
+      className: "w-full h-full min-w-0 overflow-hidden text-left px-2 rounded-md flex items-center hover:brightness-110 transition" + (isSalida ? " justify-between gap-1.5" : ""),
       style: { background: color }
     },
     leftCluster,
@@ -66,7 +81,7 @@ function MonthCard({ year, monthIndex, events, statusColor, onDayAdd, onEventCli
         style: { width: 18, height: 18, background: COLORS.bg }
       },
       /* @__PURE__ */ React.createElement(Plus, { size: 12, style: { color: COLORS.teal } })
-    ), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1 h-full" }, dayEvents.map((ev) => /* @__PURE__ */ React.createElement("div", { key: ev.id, className: "flex-1 min-h-0" }, /* @__PURE__ */ React.createElement(Pill, { ev, statusColor, onClick: () => onEventClick(ev), unavailableBosquejos }))))));
+    ), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1 h-full min-w-0" }, dayEvents.map((ev) => /* @__PURE__ */ React.createElement("div", { key: ev.id, className: "flex-1 min-h-0 min-w-0" }, /* @__PURE__ */ React.createElement(Pill, { ev, statusColor, onClick: () => onEventClick(ev), unavailableBosquejos }))))));
   };
   return /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border", style: { borderColor: COLORS.line, background: COLORS.surface } }, /* @__PURE__ */ React.createElement("div", { className: "px-3 py-2 border-b text-center", style: { borderColor: COLORS.line } }, /* @__PURE__ */ React.createElement("span", { className: "text-[15px] font-semibold tracking-wide", style: { fontFamily: "Fraunces, serif", color: COLORS.teal } }, MONTHS[monthIndex])), /* @__PURE__ */ React.createElement("div", { className: "p-2 space-y-1" }, rows.map((row, ri) => /* @__PURE__ */ React.createElement("div", { key: ri, className: bothMode ? "grid grid-cols-2 gap-1.5" : "grid grid-cols-1 gap-1.5" }, bothMode ? /* @__PURE__ */ React.createElement(React.Fragment, null, renderDayCell(row.sat), renderDayCell(row.sun)) : renderDayCell(row.sat || row.sun)))));
 }

@@ -22,12 +22,6 @@ const BOSQUEJO_LABELS = {
   unavailable: "Bosquejo no disponible"
 };
 
-function normalizeBosquejoNum(val) {
-  const clean = String(val ?? "").trim();
-  if (!clean) return "";
-  return /^\d+$/.test(clean) ? String(Number(clean)) : clean;
-}
-
 function getBosquejoDateStatus(dateStr, t, todayIso) {
   if (!dateStr) return "never";
   if (dateStr > todayIso) return "future";
@@ -244,7 +238,17 @@ function BosquejosView({ events, raw, setRaw, unavailable, setUnavailable, bosqu
     `), 
     React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-[minmax(0,33%)_320px] gap-3 mb-4" }, 
       React.createElement("div", { className: "rounded-xl border p-4", style: { borderColor: COLORS.line, background: COLORS.surface } }, 
-        React.createElement(Field, { label: "Números de discurso (separados por espacios o comas)" }, 
+        React.createElement("label", { className: "block" },
+          React.createElement("span", {
+            className: "block text-base font-semibold leading-snug mb-2",
+            style: { fontFamily: "Fraunces, serif", color: COLORS.ink }
+          },
+            "Introduce números de bosquejos ",
+            React.createElement("span", {
+              className: "text-xs font-normal",
+              style: { fontFamily: "Inter, sans-serif", color: COLORS.inkSoft }
+            }, "(separados por espacios o comas)")
+          ),
           React.createElement("textarea", {
             value: raw,
             onChange: (e) => setRaw(e.target.value),
@@ -263,7 +267,10 @@ function BosquejosView({ events, raw, setRaw, unavailable, setUnavailable, bosqu
         )
       ), 
       React.createElement("div", { className: "rounded-xl border p-4", style: { borderColor: COLORS.line, background: COLORS.surface } }, 
-        React.createElement("span", { className: "text-[11px] font-medium block mb-2", style: { color: COLORS.inkSoft } }, "Bosquejos no disponibles"), 
+        React.createElement("span", {
+          className: "block text-base font-semibold leading-snug mb-2",
+          style: { fontFamily: "Fraunces, serif", color: COLORS.ink }
+        }, "Bosquejos no disponibles"), 
         React.createElement("div", { className: "flex flex-wrap gap-1.5 mb-2" }, 
           unavailable.map((n) => 
             React.createElement("span", { key: n, className: "flex items-center gap-1 text-[11px] font-mono pl-2.5 pr-1 py-1 rounded-full", style: { background: BOSQUEJO_COLORS.unavailable + "22", color: BOSQUEJO_COLORS.unavailable } }, 
@@ -331,20 +338,20 @@ function BosquejosView({ events, raw, setRaw, unavailable, setUnavailable, bosqu
                 const isUnavailable = unavailableSet.has(n);
                 return React.createElement("div", {
                   key: n,
-                  className: "flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg",
+                  className: "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg min-w-0",
                   style: { background: COLORS.bg }
                 },
-                  React.createElement("div", { className: "flex items-center gap-2.5 min-w-0" },
-                    React.createElement("span", { className: "text-xs font-mono flex-shrink-0", style: { width: 34, color: BOSQUEJO_COLORS.never, fontWeight: 600 } }, n),
+                  React.createElement("span", { className: "text-xs font-mono flex-shrink-0", style: { width: 34, color: BOSQUEJO_COLORS.never, fontWeight: 600 } }, n),
+                  React.createElement("div", { className: "flex items-center gap-2 min-w-0 flex-1" },
                     React.createElement("span", {
-                      className: "text-xs truncate" + (title ? "" : " italic"),
-                      style: { color: title ? COLORS.ink : COLORS.inkSoft }
-                    }, title || "(sin título)")
-                  ),
-                  isUnavailable && React.createElement("span", {
-                    className: "text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0",
-                    style: { background: BOSQUEJO_COLORS.unavailable + "22", color: BOSQUEJO_COLORS.unavailable }
-                  }, "No disponible")
+                      className: "text-xs truncate" + (title ? "" : " italic") + (isUnavailable ? " font-medium" : ""),
+                      style: { color: isUnavailable ? BOSQUEJO_COLORS.unavailable : (title ? COLORS.ink : COLORS.inkSoft) }
+                    }, title || "(sin título)"),
+                    isUnavailable && React.createElement("span", {
+                      className: "text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0",
+                      style: { background: BOSQUEJO_COLORS.unavailable + "22", color: BOSQUEJO_COLORS.unavailable }
+                    }, "No disponible")
+                  )
                 );
               })
             )

@@ -38,6 +38,16 @@ const STATUS_PALETTE = ["#2F8F4E", "#3B6FA0", "#B9822E", "#B0453B", "#6B5B95", "
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const DOW_SHORT = { 6: "S\xE1b", 0: "Dom" };
 const uid = () => Math.random().toString(36).slice(2, 10);
+function normalizeBosquejoNum(val) {
+  const clean = String(val ?? "").trim();
+  if (!clean) return "";
+  return /^\d+$/.test(clean) ? String(Number(clean)) : clean;
+}
+function isBosquejoUnavailable(num, unavailableList) {
+  const target = normalizeBosquejoNum(num);
+  if (!target || !Array.isArray(unavailableList) || unavailableList.length === 0) return false;
+  return unavailableList.some((x) => normalizeBosquejoNum(x) === target);
+}
 function formatDate(dateStr) {
   if (!dateStr) return "";
   const d = /* @__PURE__ */ new Date(dateStr + "T00:00:00");

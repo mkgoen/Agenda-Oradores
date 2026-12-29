@@ -79,3 +79,6 @@ function Sun(props) {
 function Hash(props) {
   return /* @__PURE__ */ React.createElement(Icon, { ...props, paths: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M4 9h16" }), /* @__PURE__ */ React.createElement("path", { d: "M4 15h16" }), /* @__PURE__ */ React.createElement("path", { d: "M10 3 8 21" }), /* @__PURE__ */ React.createElement("path", { d: "M16 3l-2 18" })) });
 }
+function Pencil(props) {
+  return /* @__PURE__ */ React.createElement(Icon, { ...props, paths: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("path", { d: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" }), /* @__PURE__ */ React.createElement("path", { d: "m15 5 4 4" })) });
+}
